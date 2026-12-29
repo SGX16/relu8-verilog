@@ -29,3 +29,13 @@ python test_relu.py
 脚本中 R250 对应输入，R252 对应输出。选择 1 生成 +15 的用例，选择 2 生成 -5 的用例。脚本只打印报文。完整 CPU 和板卡串口逻辑需另行提供。
 
 **一次容易漏掉的假通过**　参数转成大写后，原解析器无法识别 `0XFB`，把立即数错误地写成了零。零经过 ReLU 也会输出零。现在先验证 MOV 指令中的立即数，再核对十进制、十六进制和 Verilog 字面量的串口编码。
+
+## 用 Yosys 核对寄存器行为
+
+[有界检查](relu-check.v) 将当前输出与上一拍的有符号比较结果或保持值对照，同时断言复位时输出为零。
+
+```sh
+yosys -p 'read_verilog -formal relu_accelerator.v relu-check.v; prep -top verify -flatten; async2sync; chformal -lower; opt; sat -seq 3 -prove-asserts -verify'
+```
+
+在 Yosys 0.72 上完成三步检查，未找到反例。该检查覆盖离散时钟步上的功能行为，不能代替板级时序测试。
